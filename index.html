@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Логика — игра с логическими элементами</title>
+<script>
+/* ===== GOOGLE_DRIVE_URL — адрес веб-приложения Apps Script (вставить между кавычками) ===== */
+const GOOGLE_DRIVE_URL = "https://script.google.com/macros/s/AKfycbzIaJYGEZWILLNOSAo2YwJGwKlg84ZFxzOLpWgGI04fEFSRCqJD6yL5bPzIRPz5-XFi/exec";
+/* ===== SPARE_CRYSTALS — сколько запасных кристаллов даётся на всю игру ===== */
+const SPARE_CRYSTALS = 4;
+/* ===== CLASS_LIST — список классов для выбора ===== */
+const CLASS_LIST = ["9А", "9Б", "9В"];
+</script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 40% 30%,#241b9e 0%,#17117a 55%,#0f0b58 100%);font-family:"Times New Roman",Times,serif;color:#fff;overflow:hidden;user-select:none}
+.top{display:flex;align-items:center;gap:clamp(6px,1vw,12px);padding:8px clamp(8px,1.2vw,16px);flex-wrap:wrap;row-gap:6px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(160,175,255,.25)}
+.hdr{display:flex;align-items:baseline;gap:10px;padding:5px clamp(8px,1.1vw,16px);border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(160,175,255,.3);font-size:clamp(15px,1.6vw,22px);color:#c7d0ff;white-space:nowrap}
+.hdr b{font-size:clamp(19px,2.2vw,30px);font-weight:bold;color:#ffd84a}
+#gems{display:inline-flex;gap:2px;align-self:center}
+#gems svg{width:clamp(20px,2.4vw,34px);height:auto}
+.spacer{flex:1}
+.who{font-size:clamp(15px,1.5vw,20px);color:#eef1ff;text-align:right;line-height:1.2;white-space:nowrap;font-weight:bold}
+.who span{font-weight:normal;color:#c7d0ff}
+.btn{font-family:inherit;font-size:clamp(15px,1.5vw,20px);padding:7px clamp(10px,1.3vw,18px);border-radius:12px;border:1px solid rgba(160,175,255,.6);background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn.main{background:#ffd84a;color:#1b1070;font-weight:bold;border-color:#ffd84a}
+.btn.main:hover{background:#ffe57d}
+#board{display:block;width:100%;height:calc(100vh - 68px);background-image:radial-gradient(rgba(170,185,255,.13) 1.2px,transparent 1.4px);background-size:26px 26px}
+/* провода */
+.wire .base{fill:none;stroke:#aab4f5;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.wire .dash{fill:none;stroke:#eafff0;stroke-width:3;stroke-dasharray:6 10;stroke-linecap:round;display:none;animation:flow .6s linear infinite}
+.wire.on .base{stroke:#2ee66b;stroke-width:5;filter:drop-shadow(0 0 4px rgba(46,230,107,.7))}
+.wire.on .dash{display:inline}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.dot{fill:#aab4f5}
+.dot.on{fill:#2ee66b;filter:drop-shadow(0 0 4px #2ee66b)}
+/* элементы */
+.gate rect{fill:#fff4b8;stroke:#f2b82e;stroke-width:2.5;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.gate text{font-family:"Times New Roman",serif;font-size:24px;font-weight:bold;fill:#1b1660;text-anchor:middle}
+.inv{fill:#fff4b8;stroke:#f2b82e;stroke-width:2.5}
+/* переключатели */
+.sw{cursor:pointer}
+.sw .track{fill:#2a3486;stroke:#8f9cff;stroke-width:2;transition:fill .25s,stroke .25s}
+.sw .knob{transition:transform .25s cubic-bezier(.4,1.4,.6,1)}
+.sw .knob circle{fill:#e7eaff;stroke:#6f7bd6;stroke-width:1.5;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.sw .knob text{font-size:16px;font-weight:bold;fill:#2a3486;text-anchor:middle;pointer-events:none}
+.sw .mark{font-size:12px;font-weight:bold;fill:#9aa5ee;text-anchor:middle;pointer-events:none}
+.sw.on .track{fill:#22c55e;stroke:#b6f7c9;filter:drop-shadow(0 0 6px rgba(46,230,107,.8))}
+.sw.on .knob{transform:translateX(20px)}
+.sw.on .knob text{fill:#0b7a2c}
+.sw.on .mark{fill:#eafff0}
+.sw:hover .track{stroke:#ffd84a;stroke-width:3}
+/* робо-рука */
+#arm .finger{transition:transform .3s ease;transform-box:fill-box}
+#arm .fl{transform-origin:100% 0}
+#arm .fr{transform-origin:0 0}
+#arm.open .fl{transform:rotate(28deg)}
+#arm.open .fr{transform:rotate(-28deg)}
+/* поршни */
+.slide{transition:transform .35s ease}
+.slide.on{transform:translateX(65px)}
+.house{fill:#2c3796;stroke:#8f9cff;stroke-width:2}
+.led{fill:#59639e;transition:fill .2s}
+.led.on{fill:#2ee66b;filter:drop-shadow(0 0 4px #2ee66b)}
+.shelf{fill:url(#gShelf);stroke:#ffd9a0;stroke-width:1.5;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.pad{fill:#ffd84a;filter:drop-shadow(0 0 6px #ffd84a)}
+.pad.win{animation:padglow .5s ease-in-out 4 alternate}
+@keyframes padglow{to{fill:#7dff9a;filter:drop-shadow(0 0 16px #7dff9a)}}
+#crys{transition:transform .5s cubic-bezier(.55,0,1,.45)}
+.shard{animation:shard .8s ease-out forwards}
+@keyframes shard{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+/* окна */
+.modal{position:fixed;inset:0;background:rgba(10,5,60,.72);display:flex;align-items:center;justify-content:center;z-index:10}
+.modal.hidden{display:none}
+.card{background:#f7f5ff;color:#1b1450;border-radius:14px;padding:22px 28px;max-width:760px;width:92%;max-height:92vh;overflow:auto;box-shadow:0 10px 40px #0008;font-size:20px;user-select:text}
+.card h2{margin:0 0 12px;font-size:30px;color:#2a1aa8}
+.card h3{margin:16px 0 6px;font-size:22px;color:#2a1aa8}
+.card p{margin:8px 0}
+.card label{display:block;margin:10px 0 4px;font-weight:bold}
+.card input,.card select{font-family:inherit;font-size:22px;padding:6px 10px;width:100%;border:2px solid #8c80e0;border-radius:8px;background:#fff;color:#1b1450}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.err{color:#b35a00;min-height:24px;margin-top:6px}
+table.res{border-collapse:collapse;width:100%;margin-top:8px;font-size:19px}
+table.res td,table.res th{border:1px solid #b6aee8;padding:4px 8px;text-align:center}
+table.res th{background:#e4e0ff}
+.status{margin-top:10px;padding:8px 12px;border-radius:8px;background:#eef;font-size:19px}
+.status.ok{background:#dbf7e2;color:#0a5a1e}
+.status.warn{background:#fff1d6;color:#7a4a00}
+.elems{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-around}
+.elem{text-align:center}
+.elem table{border-collapse:collapse;margin:6px auto;font-size:19px}
+.elem td,.elem th{border:1px solid #8c80e0;padding:2px 10px}
+.small{font-size:17px;color:#4a4380}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="hdr">Уровень<b id="hLevel">1</b></div>
+  <div class="hdr">Счёт<b id="hScore">0</b></div>
+  <div class="hdr">Ходы<b id="hMoves">0</b></div>
+  <div class="hdr">Кристаллы<span id="gems"></span></div>
+  <div class="spacer"></div>
+  <div class="who" id="who"></div>
+  <button class="btn" id="bRules">Правила</button>
+  <button class="btn" id="bHelp">Справка</button>
+  <button class="btn" id="bEnd">Завершить</button>
+</div>
+<svg id="board" viewBox="20 140 880 590"></svg>
+
+<!-- регистрация -->
+<div class="modal" id="mStart"><div class="card">
+  <h2>Логика</h2>
+  <p>Опусти кристалл с верхней полки на пол, управляя входами логических схем.</p>
+  <label for="fSurname">Фамилия</label>
+  <input id="fSurname" autocomplete="off">
+  <label for="fName">Имя</label>
+  <input id="fName" autocomplete="off">
+  <label for="fClass">Класс</label>
+  <select id="fClass"></select>
+  <div class="err" id="fErr"></div>
+  <div class="row">
+    <button class="btn main" id="bStart">Начать игру</button>
+    <button class="btn" style="color:#1b1450;background:#fff;border-color:#8c80e0" id="bRules2">Правила</button>
+  </div>
+</div></div>
+
+<!-- сообщения -->
+<div class="modal hidden" id="mMsg"><div class="card" id="msgCard"></div></div>
+
+<!-- правила -->
+<div class="modal hidden" id="mRules"><div class="card">
+  <h2>Правила игры</h2>
+  <p>Слева — <b>входы</b> (кнопки). Нажатие меняет значение входа: <b>0</b> ↔ <b>1</b>.</p>
+  <p>Сигнал идёт по проводам через логические элементы. Провод со значением <b>1</b> — зелёный бегущий, со значением <b>0</b> — белый.</p>
+  <p>Каждая схема управляет поршнем справа: если на выходе схемы <b>1</b> — поршень выдвигает полку, если <b>0</b> — полка убирается.</p>
+  <p>Кристалл лежит на верхней полке. Чтобы он опустился, уберите полку под ним — он упадёт на <b>следующую</b> полку. Внизу — пол.</p>
+  <p><b>Кристалл может упасть только на одну полку вниз.</b> Если следующей полки нет — кристалл разбивается, уровень начинается заново, а вы теряете один запасной кристалл. Когда запасных кристаллов нет, игра заканчивается.</p>
+  <p>Очки за уровень: 100, минус 10 за каждый лишний ход сверх наименьшего возможного (не меньше 10). За каждый сохранённый запасной кристалл в конце — ещё 50 очков.</p>
+  <div class="row"><button class="btn main" data-close="mRules">Понятно</button></div>
+</div></div>
+
+<!-- справка -->
+<div class="modal hidden" id="mHelp"><div class="card">
+  <h2>Логические элементы (ГОСТ)</h2>
+  <div class="elems" id="helpElems"></div>
+  <p class="small">Внутри прямоугольника — знак функции: «&amp;» — И (конъюнкция), «1» — ИЛИ (дизъюнкция). Кружок на выходе означает инверсию (НЕ).</p>
+  <div class="row"><button class="btn main" data-close="mHelp">Закрыть</button></div>
+</div></div>
+
+<script>
+//CORE_START
+/* ===== Уровни =====
+   sw: входы {id: y}
+   g:  элементы {id: [тип, x, y, [входы]]}; вход — 'id' или ['id', via]
+       via — x вертикального участка или массив точек [[x,y],...]
+   sh: полки сверху вниз [y, 'источник', via]                       */
+const LEVELS = [
+ { // 1
+  sw:{s1:212,s2:310,s3:350,s4:455,s5:560,s6:600},
+  g:{ g1:['NOT',165,212,['s1']], g2:['NOT',355,212,['g1']], g3:['NOT',540,212,['g2']],
+      g4:['AND',165,330,['s2','s3']], g5:['NOT',165,455,['s4']], g6:['OR',165,580,['s5','s6']] },
+  sh:[[212,'g3'],[330,'g4'],[455,'g5'],[580,'g6']]
+ },
+ { // 2
+  sw:{s1:212,s2:313,s3:353,s4:455,s5:575},
+  g:{ g1:['NOT',165,212,['s1']], g2:['AND',165,333,['s2','s3']],
+      g3:['OR',500,435,[['g1',[[355,212],[355,415]]],'s4']],
+      g4:['NOT',165,575,['s5']],
+      g5:['OR',500,555,[['s4',[[275,455],[275,535]]],'g4']] },
+  sh:[[212,'g1'],[333,'g2'],[435,'g3'],[555,'g5']]
+ },
+ { // 3
+  sw:{s1:212,s2:297,s3:375,s4:415,s5:500,s6:578,s7:618},
+  g:{ g1:['NOT',165,212,['s1']], g2:['NOT',165,297,['s2']], g3:['AND',165,395,['s3','s4']],
+      g4:['AND',400,317,['g2',['g3',260]]],
+      g5:['AND',455,415,['g3',['g6',322]]],
+      g6:['NOT',165,500,['s5']],
+      g7:['OR',165,598,['s6','s7']], g8:['NOT',350,598,['g7']], g9:['NOT',535,598,['g8']] },
+  sh:[[212,'g1'],[317,'g4'],[415,'g5'],[500,'g6'],[598,'g9']]
+ },
+ { // 4
+  sw:{s1:228,s2:268,s3:345,s4:455,s5:495,s6:610,s7:650},
+  g:{ g1:['OR',165,248,['s1','s2']], g2:['NOT',165,345,['s3']],
+      g3:['AND',165,475,['s4','s5']], g4:['OR',165,630,['s6','s7']],
+      g5:['AND',355,268,['g1',['g2',258]]],
+      g6:['OR',355,365,['g2',['g3',262]]],
+      g7:['OR',355,495,['g3',['g4',270]]],
+      g8:['NOT',355,630,['g4']],
+      g9:['OR',540,288,['g5',['g6',447]]],
+      g10:['OR',540,385,['g6',['g7',447]]] },
+  sh:[[205,'g2',258],[288,'g9'],[385,'g10'],[465,'g8',533],[555,'g7',447],[630,'g8']]
+ },
+ { // 5
+  sw:{s1:208,s2:313,s3:375,s4:415,s5:487,s6:580,s7:620},
+  g:{ g1:['NOT',165,208,['s1']], g2:['NOT',290,208,['g1']], g3:['NOT',415,208,['g2']],
+      g4:['OR',290,293,[['g1',230],'s2']],
+      g5:['AND',165,395,['s3','s4']],
+      g6:['AND',415,375,[['g2',355],'g5']],
+      g7:['NOT',165,487,['s5']],
+      g8:['AND',355,467,[['g1',230],'g7']],
+      g9:['OR',540,450,[['g3',480],['g11',465]]],
+      g10:['NOT',540,545,[['g8',440]]],
+      g11:['OR',165,600,['s6','s7']] },
+  sh:[[208,'g3'],[293,'g4'],[375,'g6'],[450,'g9'],[545,'g10']]
+ },
+ { // 6
+  sw:{s1:253,s2:363,s3:403,s4:470,s5:510,s6:565,s7:605},
+  g:{ g1:['NOT',165,253,['s1']],
+      g2:['OR',355,273,['g1',['g4',275]]],
+      g3:['OR',165,383,['s2','s3']], g4:['OR',165,490,['s4','s5']],
+      g5:['NOT',355,383,['g3']],
+      g6:['OR',540,293,['g2',['g4',415]]],
+      g7:['NOT',540,383,['g5']],
+      g8:['OR',540,465,[['g3',228],['g10',463]]],
+      g9:['OR',165,585,['s6','s7']],
+      g10:['OR',355,585,[['g9',290],['g9',290]]],
+      g11:['NOT',540,585,['g10']] },
+  sh:[[205,'g1',262],[293,'g6'],[383,'g7'],[465,'g8'],[585,'g11']]
+ },
+ { // 7
+  sw:{s1:208,s2:297,s3:357,s4:397,s5:505,s6:610,s7:650},
+  g:{ g1:['NOT',165,208,['s1']], g2:['NOT',165,297,['s2']], g3:['AND',165,377,['s3','s4']],
+      g4:['AND',368,317,['g2',['g3',228]]],
+      g5:['OR',495,297,[['g1',430],'g4']],
+      g6:['NOT',165,505,['s5']],
+      g7:['AND',290,485,[['g3',228],'g6']],
+      g8:['AND',412,505,['g7',['g10',340]]],
+      g9:['OR',562,485,[['g2',[[275,297],[275,390],[493,390],[493,465]]],'g8']],
+      g10:['OR',290,610,[['g6',228],'g11']],
+      g11:['OR',165,630,['s6','s7']],
+      g12:['OR',440,640,[['g7',365],['g11',[[228,630],[228,675],[390,675],[390,660]]]]],
+      g13:['OR',562,580,[['g8',477],['g12',505]]] },
+  sh:[[208,'g1'],[297,'g5'],[390,'g2',[[275,297],[275,390]]],[485,'g9'],[580,'g13']]
+ },
+ { // 8
+  sw:{s1:262,s2:302,s3:345,s4:385,s5:455,s6:605,s7:645},
+  g:{ g1:['AND',165,282,['s1','s2']], g2:['AND',165,365,['s3','s4']],
+      g3:['NOT',165,455,['s5']], g4:['OR',165,625,['s6','s7']],
+      g5:['AND',370,282,[['g1',293],['g1',293]]],
+      g6:['AND',535,302,['g5',['g2',432]]],
+      g7:['AND',322,475,['g3',['g4',243]]],
+      g8:['AND',535,385,['g2',['g7',400]]],
+      g9:['NOT',322,625,['g4']],
+      g10:['OR',535,645,['g9',['g7',400]]] },
+  sh:[[205,'g3',245],[302,'g6'],[385,'g8'],[465,'g2',432],[550,'g9',432],[645,'g10']]
+ },
+ { // 9
+  sw:{s1:208,s2:310,s3:420,s4:465,s5:575,s6:620},
+  g:{ g1:['NOT',165,208,['s1']],
+      g2:['OR',305,290,[['g1',245],'s2']],
+      g3:['AND',243,400,[['g2',[[418,290],[418,350],[200,350],[200,380]]],'s3']],
+      g4:['OR',352,420,['g3',['s4',300]]],
+      g5:['OR',555,380,[['g1',495],['g4',505]]],
+      g6:['OR',243,555,[['g4',[[418,420],[418,500],[200,500],[200,535]]],'s5']],
+      g7:['AND',532,478,[['g2',455],['g6',465]]],
+      g8:['OR',532,600,[['g6',465],'s6']] },
+  sh:[[208,'g1'],[290,'g2'],[380,'g5'],[478,'g7'],[600,'g8']]
+ },
+ { // 10
+  sw:{s1:208,s2:298,s3:338,s4:432,s5:517,s6:557},
+  g:{ g1:['NOT',165,208,['s1']], g2:['AND',165,318,['s2','s3']],
+      g3:['NOT',165,432,['s4']], g4:['OR',165,537,['s5','s6']],
+      g5:['AND',355,343,[['g1',278],['g3',262]]],
+      g6:['AND',322,452,['g3',['g4',230]]],
+      g7:['NOT',355,557,[['g3',262]]],
+      g8:['OR',540,323,[['g2',[[228,318],[228,258],[463,258],[463,303]]],'g5']],
+      g9:['OR',540,432,[['g2',[[228,318],[228,258],[463,258],[463,412]]],'g6']],
+      g10:['NOT',540,557,['g7']] },
+  sh:[[208,'g1'],[323,'g8'],[432,'g9'],[557,'g10']]
+ }
+];
+
+const PISTON_X = 625;
+
+function route(a, b, via){
+  if (via === undefined){
+    if (a[1] === b[1]) return [a, b];
+    const vx = b[0] - 14;
+    return [a, [vx, a[1]], [vx, b[1]], b];
+  }
+  if (typeof via === 'number') return [a, [via, a[1]], [via, b[1]], b];
+  return [a, ...via, b];
+}
+
+function prepareLevel(L){
+  const nodes = {};
+  for (const [id, y] of Object.entries(L.sw)) nodes[id] = {kind:'sw', y, out:[88, y]};
+  for (const [id, [t, x, y, ins]] of Object.entries(L.g)){
+    nodes[id] = {kind:'g', t, x, y,
+      ins: ins.map(e => Array.isArray(e) ? {s:e[0], via:e[1]} : {s:e}),
+      out:[t === 'NOT' ? x + 36 : x + 24, y]};
+  }
+  const wires = [];
+  for (const [id, n] of Object.entries(nodes)){
+    if (n.kind !== 'g') continue;
+    n.ins.forEach((inp, k) => {
+      const pin = n.ins.length === 1 ? [n.x - 24, n.y] : [n.x - 24, n.y + (k === 0 ? -20 : 20)];
+      wires.push({src: inp.s, pts: route(nodes[inp.s].out, pin, inp.via)});
+    });
+  }
+  const shelves = L.sh.map(([y, s, via]) => {
+    wires.push({src: s, pts: route(nodes[s].out, [PISTON_X, y], via)});
+    return {y, s};
+  });
+  L.nodes = nodes; L.wires = wires; L.shelves = shelves; L.swIds = Object.keys(L.sw);
+  return L;
+}
+
+function evalAll(L, bits){
+  const memo = {};
+  const f = id => {
+    if (id in memo) return memo[id];
+    const n = L.nodes[id];
+    let v;
+    if (n.kind === 'sw') v = bits[id] ? 1 : 0;
+    else {
+      const a = n.ins.map(i => f(i.s));
+      v = n.t === 'NOT' ? 1 - a[0] : n.t === 'AND' ? (a[0] & a[1]) : (a[0] | a[1]);
+    }
+    return memo[id] = v;
+  };
+  for (const id in L.nodes) f(id);
+  return memo;
+}
+
+// куда попадёт кристалл с полки c при данных выходах
+function crystalAfter(outs, c){
+  if (outs[c]) return {to:c, ok:true};
+  let j = c + 1;
+  while (j < outs.length && !outs[j]) j++;
+  return {to:j, ok: j === c + 1};          // j === outs.length — пол
+}
+
+// наименьшее число ходов (поиск в ширину)
+function minMoves(L){
+  const ids = L.swIds, n = ids.length, S = L.shelves.length;
+  const outsOf = mask => {
+    const bits = {}; ids.forEach((id, i) => bits[id] = (mask >> i) & 1);
+    const v = evalAll(L, bits); return L.shelves.map(s => v[s.s]);
+  };
+  const cache = []; for (let m = 0; m < (1 << n); m++) cache[m] = outsOf(m);
+  const seen = new Set(['0,0']); let q = [[0, 0]], d = 0;
+  while (q.length){
+    d++; const nq = [];
+    for (const [m, c] of q){
+      for (let i = 0; i < n; i++){
+        const m2 = m ^ (1 << i);
+        const r = crystalAfter(cache[m2], c);
+        if (!r.ok) continue;
+        if (r.to === S) return d;
+        const k = m2 + ',' + r.to;
+        if (!seen.has(k)){ seen.add(k); nq.push([m2, r.to]); }
+      }
+    }
+    q = nq;
+  }
+  return -1;
+}
+//CORE_END
+
+/* ===== Отрисовка ===== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const board = document.getElementById('board');
+const $ = id => document.getElementById(id);
+
+function samplePts(pts){
+  const a = [];
+  for (let i = 0; i < pts.length - 1; i++){
+    let [x, y] = pts[i]; const [x2, y2] = pts[i + 1];
+    const dx = Math.sign(x2 - x), dy = Math.sign(y2 - y); let guard = 0;
+    while ((x !== x2 || y !== y2) && guard++ < 5000){ a.push(x + ',' + y); if (x !== x2) x += dx; if (y !== y2) y += dy; }
+  }
+  a.push(pts[pts.length - 1].join(','));
+  return a;
+}
+function junctions(L){
+  const bySrc = {}; L.wires.forEach(w => (bySrc[w.src] = bySrc[w.src] || []).push(samplePts(w.pts)));
+  const res = [];
+  for (const [src, paths] of Object.entries(bySrc)){
+    if (paths.length < 2) continue;
+    const found = new Set();
+    for (const A of paths){ const setA = new Set(A);
+      for (const B of paths){ if (A === B) continue;
+        let k = 0; while (k < B.length && setA.has(B[k])) k++;
+        if (k > 1 && k < B.length) found.add(B[k - 1]);
+      }
+    }
+    found.forEach(p => { const [x, y] = p.split(',').map(Number); res.push({src, x, y}); });
+  }
+  return res;
+}
+
+function crystalShape(){
+  return `<polygon points="-20,-22 -10,-36 10,-36 20,-22 0,0" fill="url(#gIce)" stroke="#2a7fb0" stroke-width="1.5"/>
+    <polyline points="-20,-22 20,-22" stroke="#2a7fb0" stroke-width="1" fill="none"/>
+    <polyline points="-10,-36 -6,-22 0,0 6,-22 10,-36" stroke="#4aa3d0" stroke-width="1" fill="none"/>
+    <polygon points="-10,-34 -4,-34 -7,-24" fill="#ffffff" opacity=".8"/>`;
+}
+
+const DEFS = `<defs>
+  <linearGradient id="gSilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c9c9c9"/><stop offset="1" stop-color="#8d8d8d"/></linearGradient>
+  <linearGradient id="gCyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".35" stop-color="#f4f4f4"/><stop offset=".6" stop-color="#bdbdbd"/><stop offset="1" stop-color="#2c2c2c"/></linearGradient>
+  <linearGradient id="gRod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#777"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#555"/></linearGradient>
+  <linearGradient id="gPlat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf5"/><stop offset=".25" stop-color="#b8c0d0"/><stop offset="1" stop-color="#5b6478"/></linearGradient>
+  <linearGradient id="gShelf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc766"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+  <linearGradient id="gRodV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f9cff"/><stop offset=".45" stop-color="#eef0ff"/><stop offset="1" stop-color="#6f7bd6"/></linearGradient>
+  <linearGradient id="gIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fdff"/><stop offset=".55" stop-color="#9fe3fb"/><stop offset="1" stop-color="#5cb8e8"/></linearGradient>
+</defs>`;
+
+function gateSVG(n, val){
+  const h = n.ins.length === 1 ? 64 : 74, x = n.x - 24, y = n.y - h / 2;
+  const sym = n.t === 'AND' ? '&amp;' : '1';
+  let s = `<g class="gate"><rect x="${x}" y="${y}" width="48" height="${h}"/>
+    <text x="${n.x}" y="${y + 26}">${sym}</text>`;
+  if (n.t === 'NOT') s += `<circle class="inv" cx="${n.x + 30}" cy="${n.y}" r="6"/>`;
+  return s + '</g>';
+}
+
+function pistonSVG(i, y){
+  return `<g>
+    <g class="slide" id="sl${i}">
+      <rect x="660" y="${y - 4}" width="80" height="8" rx="4" fill="#d7dcf5" stroke="#8f9cff" stroke-width="1"/>
+      <rect class="shelf" x="732" y="${y - 9}" width="68" height="18" rx="6"/>
+    </g>
+    <rect class="house" x="${PISTON_X}" y="${y - 16}" width="92" height="32" rx="9"/>
+    <circle class="led" id="led${i}" cx="${PISTON_X + 16}" cy="${y}" r="6"/>
+    <line x1="${PISTON_X + 32}" y1="${y - 8}" x2="${PISTON_X + 80}" y2="${y - 8}" stroke="#5563c4" stroke-width="2" stroke-linecap="round"/>
+    <line x1="${PISTON_X + 32}" y1="${y + 8}" x2="${PISTON_X + 80}" y2="${y + 8}" stroke="#5563c4" stroke-width="2" stroke-linecap="round"/>
+  </g>`;
+}
+
+const FLOOR_Y = 700;
+const ARM_TOP = 90;   // высота, откуда робо-рука приносит кристалл
+let L = null, vals = {};
+
+function drawLevel(){
+  L = prepareLevel(LEVELS[G.level]);
+  if (L.min === undefined) L.min = minMoves(L);
+  let s = DEFS;
+  // провода
+  L.wires.forEach((w, i) => {
+    const p = w.pts.map(q => q.join(',')).join(' ');
+    s += `<g class="wire" data-src="${w.src}"><polyline class="base" points="${p}"/><polyline class="dash" points="${p}"/></g>`;
+  });
+  junctions(L).forEach(j => s += `<circle class="dot" data-src="${j.src}" cx="${j.x}" cy="${j.y}" r="6"/>`);
+  // элементы
+  for (const n of Object.values(L.nodes)) if (n.kind === 'g') s += gateSVG(n);
+  // входы
+  for (const id of L.swIds){
+    const y = L.sw[id];
+    s += `<g class="sw" data-id="${id}"><rect x="38" y="${y - 19}" width="56" height="38" fill="transparent"/>
+      <rect class="track" x="42" y="${y - 14}" width="48" height="28" rx="14"/>
+      <text class="mark" x="79" y="${y + 4}">1</text>
+      <g class="knob"><circle cx="56" cy="${y}" r="11"/><text x="56" y="${y + 5}">0</text></g></g>`;
+  }
+  // поршни и пол
+  L.shelves.forEach((sh, i) => s += pistonSVG(i, sh.y));
+  s += `<g><rect x="690" y="${FLOOR_Y - 8}" width="195" height="26" rx="10" fill="#2c3796" stroke="#8f9cff" stroke-width="2"/>
+    <rect class="pad" id="pad" x="799" y="${FLOOR_Y - 14}" width="64" height="7" rx="3.5"/>
+    <text x="752" y="${FLOOR_Y + 11}" text-anchor="middle" font-size="15" font-weight="bold" letter-spacing="2" fill="#c7d0ff">ФИНИШ</text></g>`;
+  s += `<g id="crys" style="transform:translate(831px,${ARM_TOP}px)">${crystalShape()}</g>`;
+  s += `<g id="arm" style="transform:translate(831px,${ARM_TOP}px)">
+    <rect x="-5" y="-900" width="10" height="846" fill="url(#gRodV)" stroke="#6f7bd6" stroke-width="1"/>
+    <rect x="-10" y="-120" width="20" height="10" rx="3" fill="#5563c4"/>
+    <rect x="-20" y="-60" width="40" height="16" rx="5" fill="#3a4596" stroke="#8f9cff" stroke-width="2"/>
+    <circle cx="0" cy="-52" r="3.5" fill="#ffd84a"/>
+    <path class="finger fl" d="M-12,-45 L-28,-30 L-24,-8 L-18,-9 L-21,-29 L-7,-44 Z" fill="#c7d0ff" stroke="#6f7bd6" stroke-width="1.5" stroke-linejoin="round"/>
+    <path class="finger fr" d="M12,-45 L28,-30 L24,-8 L18,-9 L21,-29 L7,-44 Z" fill="#c7d0ff" stroke="#6f7bd6" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>`;
+  board.innerHTML = s.replace('</defs>', '<clipPath id="vb"><rect x="20" y="140" width="880" height="590"/></clipPath></defs><g clip-path="url(#vb)">') + '</g>';
+  board.querySelectorAll('.sw').forEach(el => el.addEventListener('click', () => toggle(el.dataset.id)));
+  refresh(true);
+}
+
+function refresh(){
+  vals = evalAll(L, G.bits);
+  board.querySelectorAll('.wire,.dot').forEach(el => el.classList.toggle('on', vals[el.dataset.src] === 1));
+  board.querySelectorAll('.sw').forEach(el => {
+    const on = G.bits[el.dataset.id] === 1;
+    el.classList.toggle('on', on); el.querySelector('.knob text').textContent = on ? '1' : '0'; el.querySelector('.mark').textContent = on ? '0' : '1'; el.querySelector('.mark').setAttribute('x', on ? 55 : 79);
+  });
+  L.shelves.forEach((sh, i) => { const on = vals[sh.s] === 1; $('sl' + i).classList.toggle('on', on); $('led' + i).classList.toggle('on', on); });
+}
+
+/* ===== Игра ===== */
+const G = {level:0, bits:{}, crystal:0, spare:SPARE_CRYSTALS, moves:0, busy:false,
+           score:0, broken:0, results:[], student:null, t0:0, active:false, sent:false, totalMoves:0};
+
+function updHeader(){
+  $('hLevel').textContent = G.level + 1;
+  $('hScore').textContent = G.score;
+  $('hMoves').textContent = G.moves;
+  $('gems').innerHTML = Array.from({length:G.spare}, () =>
+    `<svg width="34" height="30" viewBox="-22 -38 44 40">${crystalShape()}</svg>`).join('');
+}
+
+function startLevel(){
+  G.bits = {}; LEVELS[G.level] && Object.keys(LEVELS[G.level].sw).forEach(id => G.bits[id] = 0);
+  G.crystal = 0; G.moves = 0; G.busy = true;
+  drawLevel(); updHeader();
+  deliverCrystal();
+}
+
+// робо-рука опускает кристалл на верхнюю полку
+function deliverCrystal(){
+  const arm = $('arm'), c = $('crys'), y = L.shelves[0].y - 9;
+  const set = (el, t, yy, ease) => { el.style.transition = 'transform ' + t + 's ' + (ease || 'ease-in-out'); el.style.transform = `translate(831px,${yy}px)`; };
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    set(arm, 1.1, y); set(c, 1.1, y);
+    setTimeout(() => {
+      arm.classList.add('open');
+      setTimeout(() => {
+        set(arm, 0.9, ARM_TOP);
+        c.style.transition = 'transform .5s cubic-bezier(.55,0,1,.45)';
+        G.busy = false;
+        setTimeout(() => arm.classList.remove('open'), 900);
+      }, 350);
+    }, 1150);
+  }));
+}
+
+function toggle(id){
+  if (G.busy || !G.active) return;
+  G.bits[id] ^= 1; G.moves++; G.totalMoves++;
+  refresh(); updHeader();
+  const outs = L.shelves.map(sh => vals[sh.s]);
+  const r = crystalAfter(outs, G.crystal);
+  if (r.to !== G.crystal){ G.busy = true; setTimeout(() => drop(r), 220); }
+}
+
+function drop(r){
+  const c = $('crys');
+  const y = r.to >= L.shelves.length ? FLOOR_Y - 14 : L.shelves[r.to].y - 9;
+  const dist = Math.max(1, r.to - G.crystal);
+  c.style.transitionDuration = (0.35 + 0.12 * dist) + 's';
+  c.style.transform = `translate(831px,${y}px)`;
+  setTimeout(() => {
+    if (!r.ok){ shatter(y); return; }
+    G.crystal = r.to; G.busy = false;
+    if (r.to >= L.shelves.length){ $('pad').classList.add('win'); levelDone(); }
+  }, (0.35 + 0.12 * dist) * 1000 + 60);
+}
+
+function shatter(y){
+  $('crys').style.opacity = 0;
+  let s = '';
+  const cols = ['#e6fbff', '#9fe3fb', '#5cb8e8'];
+  for (let i = 0; i < 9; i++){
+    const dx = (Math.random() * 120 - 60).toFixed(0), dy = (-Math.random() * 70 - 10).toFixed(0);
+    s += `<polygon class="shard" points="0,0 10,-6 4,8" fill="${cols[i % 3]}" stroke="#2a7fb0"
+      style="--dx:${dx}px;--dy:${dy}px;--r:${(Math.random() * 360).toFixed(0)}deg;transform-box:fill-box"
+      transform="translate(${826 + Math.random() * 10},${y - 10})"/>`;
+  }
+  const g = document.createElementNS(SVGNS, 'g'); g.innerHTML = s; board.appendChild(g);
+  G.broken++;
+  setTimeout(() => {
+    if (G.spare > 0){
+      G.spare--; updHeader();
+      showMsg(`<h2>Кристалл разбился!</h2>
+        <p>Он упал больше чем на одну полку. Запасных кристаллов осталось: <b>${G.spare}</b>.</p>
+        <p>Уровень ${G.level + 1} начнётся заново.</p>
+        <div class="row"><button class="btn main" id="bGo">Продолжить</button></div>`,
+        () => startLevel());
+    } else {
+      finish('проиграна');
+    }
+  }, 900);
+}
+
+function levelDone(){
+  const extra = Math.max(0, G.moves - L.min);
+  const pts = Math.max(10, 100 - 10 * extra);
+  G.score += pts;
+  G.results.push({level:G.level + 1, moves:G.moves, min:L.min, pts});
+  updHeader();
+  if (G.level === LEVELS.length - 1){ setTimeout(() => finish('пройдена'), 500); return; }
+  setTimeout(() => showMsg(`<h2>Уровень ${G.level + 1} пройден!</h2>
+    <p>Ходов: <b>${G.moves}</b> (наименьшее возможное — ${L.min}). Очки за уровень: <b>${pts}</b>.</p>
+    <div class="row"><button class="btn main" id="bGo">Следующий уровень</button></div>`,
+    () => { G.level++; startLevel(); }), 500);
+}
+
+function showMsg(html, onGo){
+  $('msgCard').innerHTML = html; $('mMsg').classList.remove('hidden');
+  const b = $('bGo');
+  if (b){ b.focus(); b.onclick = () => { $('mMsg').classList.add('hidden'); onGo && onGo(); }; }
+}
+
+/* ===== Итоги и отправка ===== */
+function fmtTime(sec){ const m = Math.floor(sec / 60), s = sec % 60; return m + ' мин ' + String(s).padStart(2, '0') + ' с'; }
+
+function buildPayload(status){
+  const passed = G.results.length;
+  const bonus = status === 'пройдена' ? G.spare * 50 : 0;
+  const sec = Math.round((Date.now() - G.t0) / 1000);
+  const fio = `${G.student.surname} ${G.student.name}`.trim();
+  const key = (G.student.cls + '|' + fio).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+  const file = key.replace(/\|/g, '_').replace(/[\\\/:*?"<>|]+/g, '').replace(/\s+/g, '_') + '.json';
+  const totalScore = G.score + bonus;
+  const sent = new Date().toLocaleString('ru-RU');
+  return {
+    app: 'logic_game',
+    ver: 1,
+    key,
+    file,
+    fio,
+    date: sent,
+    sent,
+    surname: G.student.surname,
+    name: G.student.name,
+    cls: G.student.cls,
+    attempt: G.student.attempt,
+    status,
+    levels: passed + ' из ' + LEVELS.length,
+    score: totalScore,
+    crystals: G.spare,
+    broken: G.broken,
+    moves: G.totalMoves,
+    time: fmtTime(sec),
+    details: G.results.map(r => `${r.level}: ${r.moves}/${r.min} ход., ${r.pts} оч.`).join('; ')
+  };
+}
+
+function finish(status){
+  G.active = false;
+  const p = buildPayload(status);
+  G.lastPayload = p;
+  const rows = G.results.map(r => `<tr><td>${r.level}</td><td>${r.moves}</td><td>${r.min}</td><td>${r.pts}</td></tr>`).join('');
+  const head = status === 'пройдена'
+    ? `<h2>Поздравляем! Все уровни пройдены!</h2><p>Бонус за запасные кристаллы: ${G.spare} × 50 = <b>${G.spare * 50}</b>.</p>`
+    : status === 'завершена досрочно'
+    ? `<h2>Игра завершена досрочно</h2><p>Пройдено уровней: <b>${G.results.length} из ${LEVELS.length}</b>.</p>`
+    : `<h2>Игра окончена</h2><p>Запасных кристаллов больше нет. Пройдено уровней: <b>${G.results.length} из ${LEVELS.length}</b>.</p>`;
+  showMsg(`${head}
+    <p><b>${p.surname} ${p.name}</b>, ${p.cls} · попытка № ${p.attempt}</p>
+    <p>Итоговый счёт: <b>${p.score}</b> · разбито кристаллов: ${p.broken} · время: ${p.time}</p>
+    ${rows ? `<table class="res"><tr><th>Уровень</th><th>Ходов</th><th>Наименьшее</th><th>Очки</th></tr>${rows}</table>` : ''}
+    <div class="status" id="sendStatus">Сохранение результата…</div>
+    <div class="row">
+      <button class="btn main" id="bTxt">Скачать результат (.txt)</button>
+      <button class="btn" style="color:#1b1450;background:#fff;border-color:#8c80e0" id="bAgain">Новая игра</button>
+    </div>`);
+  $('bTxt').onclick = () => downloadTxt(p);
+  $('bAgain').onclick = () => location.reload();
+  sendResult(p);
+}
+
+function setStatus(text, cls){ const el = $('sendStatus'); if (el){ el.textContent = text; el.className = 'status ' + (cls || ''); } }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const waitOnline = () => navigator.onLine ? Promise.resolve() : new Promise(r => window.addEventListener('online', r, {once:true}));
+const GAME_POSTH = { 'Content-Type': 'text/plain;charset=utf-8' };
+
+function savePending(list){ try{ localStorage.setItem('logic_game_drive_pending', JSON.stringify(list)); }catch(e){} }
+function loadPending(){ try{ return JSON.parse(localStorage.getItem('logic_game_drive_pending') || '[]'); }catch(e){ return []; } }
+
+async function postOnce(p){
+  if (!GOOGLE_DRIVE_URL || !/^https:\/\//.test(GOOGLE_DRIVE_URL)) return { ok: false };
+  try {
+    const r = await fetch(GOOGLE_DRIVE_URL, { method: 'POST', headers: GAME_POSTH, body: JSON.stringify(p) });
+    return await r.json();
+  } catch (e) {
+    await fetch(GOOGLE_DRIVE_URL, { method: 'POST', mode: 'no-cors', headers: GAME_POSTH, body: JSON.stringify(p) });
+    return { ok: true };
+  }
+}
+
+async function sendResult(p){
+  G.sent = true;
+  if (!GOOGLE_DRIVE_URL || !/^https:\/\//.test(GOOGLE_DRIVE_URL)){
+    setStatus('Адрес Google Диска в игре не указан — скачайте результат кнопкой ниже.', 'warn');
+    return;
+  }
+  const pend = loadPending();
+  pend.push(p);
+  savePending(pend);
+  const delays = [0, 2000, 4000, 7000, 12000];
+  for (let i = 0; i < delays.length; i++){
+    await sleep(delays[i]);
+    if (!navigator.onLine){
+      setStatus('Нет связи с интернетом. Результат отправится, когда появится Wi‑Fi…', 'warn');
+      await waitOnline();
+    }
+    setStatus(i ? `Повторная отправка (${i + 1} из 5)…` : 'Отправка результата на Google Диск…');
+    try {
+      const j = await postOnce(p);
+      if (j && j.ok){
+        savePending(loadPending().filter(x => !(x.sent === p.sent && x.key === p.key && x.attempt === p.attempt)));
+        setStatus('Результат сохранён на Google Диск учителя ✔', 'ok');
+        return;
+      }
+    } catch (e) {}
+  }
+  setStatus('Не удалось отправить результат. Он сохранён на этом компьютере и отправится при следующем открытии игры. Можно также скачать .txt.', 'warn');
+}
+
+async function resendPending(){
+  if (!GOOGLE_DRIVE_URL || !/^https:\/\//.test(GOOGLE_DRIVE_URL)) return;
+  const pend = loadPending();
+  if (!pend.length) return;
+  const left = [];
+  for (const p of pend){
+    try { const j = await postOnce(p); if (!(j && j.ok)) left.push(p); }
+    catch (e) { left.push(p); }
+  }
+  savePending(left);
+}
+
+function downloadTxt(p){
+  const lines = [
+    'Игра «Логика» — результат',
+    `Ученик: ${p.surname} ${p.name}, класс ${p.cls}`,
+    `Дата: ${p.date}`,
+    `Попытка №: ${p.attempt}`,
+    `Итог: игра ${p.status}, пройдено уровней ${p.levels}`,
+    `Счёт: ${p.score}`,
+    `Запасных кристаллов осталось: ${p.crystals}`,
+    `Разбито кристаллов: ${p.broken}`,
+    `Всего ходов: ${p.moves}`,
+    `Время: ${p.time}`,
+    'По уровням (ходов / наименьшее, очки):',
+    ...G.results.map(r => `  Уровень ${r.level}: ${r.moves} / ${r.min}, ${r.pts} оч.`)
+  ];
+  const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Логика_${p.surname}_${p.name}_${p.cls}.txt`.replace(/\s+/g, '_');
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// если ученик закрыл вкладку во время игры — отправляем «прервана»
+window.addEventListener('pagehide', () => {
+  if (G.active && !G.sent && GOOGLE_DRIVE_URL && /^https:\/\//.test(GOOGLE_DRIVE_URL)){
+    G.sent = true;
+    const body = JSON.stringify(buildPayload('прервана'));
+    try { fetch(GOOGLE_DRIVE_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: GAME_POSTH, body }); }
+    catch (e) { try { navigator.sendBeacon(GOOGLE_DRIVE_URL, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e2) {} }
+  }
+});
+
+/* высота поля = окно минус шапка (шапка может переноситься в две строки) */
+function fitBoard(){ board.style.height = (window.innerHeight - document.querySelector('.top').offsetHeight) + 'px'; }
+window.addEventListener('resize', fitBoard); fitBoard();
+
+/* ===== Досрочное завершение ===== */
+$('bEnd').onclick = () => {
+  if (!G.active) return;
+  showMsg(`<h2>Завершить игру?</h2>
+    <p>Пройдено уровней: <b>${G.results.length} из ${LEVELS.length}</b>. Непройденные уровни засчитаны не будут.</p>
+    <p>Результат будет сразу отправлен учителю, продолжить эту попытку будет нельзя.</p>
+    <div class="row"><button class="btn main" id="bGo">Да, завершить</button>
+    <button class="btn" style="color:#1b1450;background:#fff;border-color:#8c80e0" id="bNo">Продолжить игру</button></div>`,
+    () => finish('завершена досрочно'));
+  $('bNo').onclick = () => $('mMsg').classList.add('hidden');
+};
+
+/* ===== Регистрация ===== */
+CLASS_LIST.forEach(c => { const o = document.createElement('option'); o.textContent = c; $('fClass').appendChild(o); });
+$('fClass').selectedIndex = -1;
+
+$('bStart').onclick = () => {
+  const surname = $('fSurname').value.trim(), name = $('fName').value.trim(), cls = $('fClass').value;
+  if (!surname || !name || !cls){ $('fErr').textContent = 'Заполните фамилию, имя и выберите класс.'; return; }
+  const key = 'logic_game_attempt|' + cls + '|' + (surname + ' ' + name).toLowerCase();
+  let attempt = 1;
+  try{ attempt = (parseInt(localStorage.getItem(key) || '0', 10) || 0) + 1; localStorage.setItem(key, attempt); }catch(e){}
+  G.student = {surname, name, cls, attempt};
+  $('who').innerHTML = `${surname} ${name}<br><span>${cls} · попытка ${attempt}</span>`;
+  $('mStart').classList.add('hidden'); fitBoard();
+  G.t0 = Date.now(); G.active = true;
+  startLevel();
+};
+$('fName').addEventListener('keydown', e => { if (e.key === 'Enter') $('bStart').click(); });
+
+/* ===== Правила и справка ===== */
+const openM = id => $(id).classList.remove('hidden');
+$('bRules').onclick = () => openM('mRules');
+$('bRules2').onclick = () => openM('mRules');
+$('bHelp').onclick = () => openM('mHelp');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
+
+(function helpElems(){
+  const el = (t, title, rows) => {
+    const two = t !== 'NOT';
+    const svg = `<svg width="170" height="100" viewBox="0 0 170 100">
+      ${two ? '<line x1="10" y1="30" x2="61" y2="30" stroke="#333" stroke-width="3"/><line x1="10" y1="70" x2="61" y2="70" stroke="#333" stroke-width="3"/>'
+            : '<line x1="10" y1="50" x2="61" y2="50" stroke="#333" stroke-width="3"/>'}
+      <rect x="61" y="10" width="48" height="80" fill="#fff3a6" stroke="#3a3300" stroke-width="2"/>
+      <text x="85" y="36" text-anchor="middle" font-size="24" font-weight="bold" font-family="Times New Roman">${t === 'AND' ? '&amp;' : '1'}</text>
+      ${t === 'NOT' ? '<circle cx="115" cy="50" r="6" fill="#fff" stroke="#3a3300" stroke-width="2"/><line x1="121" y1="50" x2="160" y2="50" stroke="#333" stroke-width="3"/>'
+                    : '<line x1="109" y1="50" x2="160" y2="50" stroke="#333" stroke-width="3"/>'}
+      ${two ? '<text x="14" y="24" font-size="16">A</text><text x="14" y="64" font-size="16">B</text>' : '<text x="14" y="44" font-size="16">A</text>'}
+      <text x="140" y="44" font-size="16">F</text></svg>`;
+    const hdr = two ? '<tr><th>A</th><th>B</th><th>F</th></tr>' : '<tr><th>A</th><th>F</th></tr>';
+    return `<div class="elem"><h3>${title}</h3>${svg}<table>${hdr}${rows.map(r => '<tr>' + r.map(v => `<td>${v}</td>`).join('') + '</tr>').join('')}</table></div>`;
+  };
+  $('helpElems').innerHTML =
+    el('AND', 'И (конъюнктор)', [[0,0,0],[0,1,0],[1,0,0],[1,1,1]]) +
+    el('OR', 'ИЛИ (дизъюнктор)', [[0,0,0],[0,1,1],[1,0,1],[1,1,1]]) +
+    el('NOT', 'НЕ (инвертор)', [[0,1],[1,0]]);
+})();
+
+// показываем первый уровень за окном регистрации
+startLevel();
+resendPending();
+setTimeout(() => $('fSurname').focus(), 100);
+</script>
+</body>
+</html>
