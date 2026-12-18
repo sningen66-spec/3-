@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>СОЧ • Алгоритмы на графах (11 класс, 2 четверть)</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --accent: #2563eb;
+    --ok: #059669;
+    --danger: #dc2626;
+    --warn: #d97706;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --border: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+  }
+
+  input, select {
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    user-select: text;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Стартовый экран */
+  #start-screen {
+    max-width: 700px;
+    margin: 44px auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  }
+
+  h1 { margin: 0 0 8px; color: var(--primary); font-size: 1.48rem; }
+  .subtitle { color: #475569; margin-bottom: 20px; font-size: 0.96rem; }
+
+  .rules-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 5px solid var(--danger);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 22px;
+    font-size: 0.92rem;
+  }
+  .rules-box strong { color: #991b1b; display: block; margin-bottom: 6px; }
+  .rules-box ul { margin: 0; padding-left: 20px; }
+  .rules-box li { margin-bottom: 4px; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+
+  label { font-weight: 600; font-size: 0.92rem; display: block; margin-bottom: 5px; }
+  input[type="text"], select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.98rem;
+    font-family: inherit;
+    background: #fff;
+  }
+  input[type="text"]:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--primary); }
+  .btn-danger { background: var(--danger); }
+  .btn-ok { background: var(--ok); width: 100%; font-size: 1.06rem; padding: 14px; }
+
+  /* Верхняя панель во время теста */
+  #exam-screen { display: none; padding-bottom: 50px; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+  }
+  .topbar-info { font-size: 0.93rem; }
+  .topbar-badges { display: flex; gap: 12px; align-items: center; }
+
+  .pill {
+    background: rgba(255,255,255,0.15);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+  .pill.warn { background: #b45309; border-color: #fde68a; }
+  .pill.timer-low { background: #dc2626; animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.75; }
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 22px auto;
+    padding: 0 16px;
+  }
+
+  .task-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .task-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #eff6ff;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .task-title { font-weight: 700; font-size: 1.06rem; color: var(--primary); }
+  .pts-badge {
+    background: #dbeafe;
+    color: #1e40af;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 3px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .svg-wrap {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px;
+    margin: 12px 0;
+    text-align: center;
+  }
+  .svg-wrap svg { max-width: 600px; width: 100%; height: auto; }
+
+  pre.code-box {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 14px 16px;
+    border-radius: 8px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.91rem;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+  .code-select {
+    background: #1e293b;
+    color: #38bdf8;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.89rem;
+    width: auto;
+    display: inline-block;
+  }
+
+  .sub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .sub-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .sub-box label {
+    font-size: 0.9rem;
+    color: #1e293b;
+    margin-bottom: 6px;
+  }
+  .hint-format {
+    font-size: 0.81rem;
+    color: #64748b;
+    margin-top: 4px;
+  }
+
+  .chk-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .chk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 8px 11px;
+    cursor: pointer;
+    font-weight: 400;
+    font-size: 0.92rem;
+  }
+  .chk-item input[type="checkbox"] {
+    margin-top: 3px;
+    transform: scale(1.15);
+  }
+
+  /* Модальное окно предупреждения о нарушении */
+  #violation-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-box {
+    background: #fff;
+    border: 3px solid var(--danger);
+    border-radius: 14px;
+    max-width: 500px;
+    padding: 28px;
+    text-align: center;
+  }
+  .modal-box h2 { color: var(--danger); margin-top: 0; }
+
+  /* Итоговый экран */
+  #result-screen {
+    display: none;
+    max-width: 780px;
+    margin: 40px auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+  }
+  .score-hero {
+    font-size: 1.95rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin: 10px 0;
+  }
+  .detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.9rem;
+  }
+  .detail-table th, .detail-table td {
+    border: 1px solid var(--border);
+    padding: 8px 11px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .detail-table th { background: #f1f5f9; }
+  .result-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН 1: ВХОД И ИНСТРУКТАЖ -->
+<div id="start-screen">
+  <h1>СОЧ за 2 четверть: Алгоритмы на графах</h1>
+  <div class="subtitle">Информатика, 11 класс (ЕМН) • Время выполнения: <b>40 минут</b> • Максимум: <b>25 баллов</b></div>
+
+  <div class="rules-box">
+    <strong>⚠️ Режим контроля академической честности:</strong>
+    <ul>
+      <li>Для каждого ученика автоматически генерируется <b>индивидуальный вариант</b> (уникальные графы, веса рёбер, коды и программные фрагменты).</li>
+      <li>Работа выполняется строго в <b>полноэкранном режиме</b>.</li>
+      <li>Переключение на другие вкладки, сворачивание браузера, выход из полноэкранного режима (<code>Esc</code>) и переход в другие окна фиксируются автоматически.</li>
+      <li><b>При 2-м нарушении</b> работа немедленно завершается и отправляется учителю с текущими баллами и отметкой о нарушении.</li>
+      <li>Копирование текста и контекстное меню отключены.</li>
+    </ul>
+  </div>
+
+  <div class="form-row">
+    <div>
+      <label for="inp-name">Фамилия, имя ученика *</label>
+      <input type="text" id="inp-name" placeholder="Например: Сериков Арман" autocomplete="off">
+    </div>
+    <div>
+      <label for="inp-class">Класс *</label>
+      <input type="text" id="inp-class" placeholder="Например: 11А" autocomplete="off">
+    </div>
+  </div>
+
+  <button class="btn" onclick="startExam()">Начать СОЧ (включить полный экран)</button>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО НАРУШЕНИЯ -->
+<div id="violation-modal">
+  <div class="modal-box">
+    <h2>⚠️ Зафиксировано нарушение!</h2>
+    <p id="violation-text">Вы покинули окно тестирования или вышли из полноэкранного режима.</p>
+    <p style="font-weight:700; color:#991b1b;">Следующее нарушение приведёт к автоматическому завершению и сдаче СОЧ!</p>
+    <button class="btn btn-danger" onclick="resumeFullscreen()">Вернуться в тест</button>
+  </div>
+</div>
+
+<!-- ЭКРАН 2: ТЕСТИРОВАНИЕ -->
+<div id="exam-screen">
+  <div class="topbar">
+    <div class="topbar-info">
+      <b id="hdr-student"></b> • СОЧ (2 четв.) • Вариант <b id="hdr-variant"></b>
+    </div>
+    <div class="topbar-badges">
+      <div class="pill" id="hdr-violations">Нарушений: 0 / 2</div>
+      <div class="pill" id="hdr-timer">40:00</div>
+    </div>
+  </div>
+
+  <div class="container" id="tasks-container"></div>
+
+  <div class="container">
+    <button class="btn btn-ok" onclick="confirmSubmit()">Завершить СОЧ и отправить результаты учителю</button>
+  </div>
+</div>
+
+<!-- ЭКРАН 3: РЕЗУЛЬТАТЫ -->
+<div id="result-screen">
+  <h1>Суммативное оценивание за четверть завершено</h1>
+  <div id="res-meta" class="subtitle"></div>
+  <div class="score-hero" id="res-score"></div>
+  <div id="res-status" style="padding:12px 16px; border-radius:8px; margin-bottom:16px; font-weight:600;"></div>
+  <table class="detail-table" id="res-table">
+    <thead>
+      <tr>
+        <th>Задание</th>
+        <th>Ваш ответ</th>
+        <th>Баллы</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div class="result-actions">
+    <button class="btn" onclick="downloadReceipt()">Скачать квитанцию (.txt) на случай сбоя сети</button>
+    <button class="btn" style="background:#475569;" onclick="location.reload()">Подготовить для следующего ученика</button>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_ZFznX5OJwsCPUOxbICmEsLKJ1PgUIptiKi6dvlQ7Td_5d26pnRUqyi8IL-WEyasL/exec';
+  const MAX_VIOLATIONS = 2;
+  const EXAM_DURATION_SEC = 40 * 60;
+  const MAX_SCORE = 25;
+
+  let examActive = false;
+  let violations = 0;
+  let lastViolationTime = 0;
+  let timeLeft = EXAM_DURATION_SEC;
+  let timerInterval = null;
+  let studentName = '';
+  let studentClass = '';
+  let variantCode = '';
+  let tasksData = [];
+  let receiptText = '';
+
+  // Античит: блокировка контекстного меню, буфера обмена и DevTools
+  document.addEventListener('contextmenu', e => { if (examActive) e.preventDefault(); });
+  document.addEventListener('copy', e => { if (examActive) e.preventDefault(); });
+  document.addEventListener('cut', e => { if (examActive) e.preventDefault(); });
+  document.addEventListener('paste', e => { if (examActive) e.preventDefault(); });
+
+  document.addEventListener('keydown', e => {
+    if (!examActive) return;
+    if (
+      e.key === 'F12' ||
+      (e.ctrlKey && ['c', 'v', 'x', 'u', 's', 'p', 'a'].includes(e.key.toLowerCase())) ||
+      (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(e.key.toLowerCase()))
+    ) {
+      e.preventDefault();
+    }
+  });
+
+  function registerViolation(reason) {
+    if (!examActive) return;
+    const now = Date.now();
+    if (now - lastViolationTime < 1500) return;
+    lastViolationTime = now;
+
+    violations++;
+    const badge = document.getElementById('hdr-violations');
+    badge.textContent = `Нарушений: ${violations} / ${MAX_VIOLATIONS}`;
+    badge.classList.add('warn');
+
+    if (violations >= MAX_VIOLATIONS) {
+      finishExam(`Автоматическая сдача: превышен лимит нарушений (${reason})`);
+    } else {
+      document.getElementById('violation-text').textContent =
+        `Причина: ${reason}. Зафиксировано нарушение ${violations} из ${MAX_VIOLATIONS}.`;
+      document.getElementById('violation-modal').style.display = 'flex';
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && examActive) {
+      registerViolation('переключение вкладки или сворачивание окна');
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (examActive) {
+      registerViolation('переход в другое окно или программу');
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (examActive && !document.fullscreenElement) {
+      registerViolation('выход из полноэкранного режима');
+    }
+  });
+
+  function resumeFullscreen() {
+    document.getElementById('violation-modal').style.display = 'none';
+    const el = document.documentElement;
+    if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  }
+
+  // Утилиты рандомизации и нормализации ввода
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function normalizeLatin(str) {
+    const map = {
+      'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E',
+      'К': 'K', 'М': 'M', 'О': 'O', 'Р': 'P', 'Т': 'T', 'Х': 'X'
+    };
+    return str.toUpperCase().replace(/[АВСЕКМОРТХ]/g, ch => map[ch] || ch);
+  }
+
+  function cleanInt(str) {
+    const m = str.trim().match(/-?\d+/);
+    return m ? m[0] : '';
+  }
+
+  // ==================== 9 ЗАДАНИЙ НА 25 БАЛЛОВ ====================
+
+  // Задание 1 (2 балла): Степени вершин, лемма о рукопожатиях, дерево
+  function buildTask1() {
+    const presets = [
+      { degs: [4, 3, 3, 2, 2, 1, 1], isTree: false },
+      { degs: [4, 4, 2, 2, 2, 1, 1], isTree: false },
+      { degs: [5, 3, 3, 2, 2, 2, 2, 1], isTree: false },
+      { degs: [4, 3, 3, 3, 2, 2, 1], isTree: false },
+      { degs: [3, 3, 2, 1, 1, 1, 1], isTree: true },
+      { degs: [4, 2, 2, 1, 1, 1, 1], isTree: true }
+    ];
+    const item = presets[randInt(0, presets.length - 1)];
+    const n = item.degs.length;
+    const edges = item.degs.reduce((s, d) => s + d, 0) / 2;
+    const correctReason = item.isTree ? 'yes_ok' : 'no_edges';
+
+    return {
+      id: 1,
+      title: 'Задание 1. Основные понятия теории графов',
+      points: 2,
+      html: `
+        <p>В связном неориентированном графе <b>${n}</b> вершин со степенями: <code>${item.degs.join(', ')}</code>.</p>
+        <div class="sub-grid">
+          <div class="sub-box">
+            <label for="t1-a">а) Сколько рёбер в этом графе? (1 балл)</label>
+            <input type="text" id="t1-a" placeholder="Введите целое число" autocomplete="off">
+            <div class="hint-format">Примените лемму о рукопожатиях</div>
+          </div>
+          <div class="sub-box">
+            <label for="t1-b">б) Является ли этот граф деревом? (1 балл)</label>
+            <select id="t1-b">
+              <option value="">-- выберите ответ и обоснование --</option>
+              <option value="yes_ok">Да, так как граф связный и число рёбер равно V − 1</option>
+              <option value="no_edges">Нет, так как число рёбер не равно V − 1 (есть циклы)</option>
+              <option value="no_odd">Нет, так как в графе есть вершины нечётной степени</option>
+              <option value="yes_any">Да, любой связный граф без петель является деревом</option>
+            </select>
+          </div>
+        </div>`,
+      evaluate: () => {
+        const aVal = document.getElementById('t1-a').value.trim();
+        const bEl = document.getElementById('t1-b');
+        const p1 = cleanInt(aVal) === String(edges) ? 1 : 0;
+        const p2 = bEl.value === correctReason ? 1 : 0;
+        const bText = bEl.selectedIndex > 0 ? bEl.options[bEl.selectedIndex].text.slice(0, 22) + '...' : '—';
+        return {
+          pts: p1 + p2,
+          ansText: `а) ${aVal || '—'}; б) ${bText}`
+        };
+      }
+    };
+  }
+
+  // Задание 2 (3 балла): Классификация графа по структуре данных в Python
+  function buildTask2() {
+    const variants = [
+      {
+        desc: 'Граф задан в программе на Python словарём смежности:',
+        code: `graph = {\n    'A': [('B', 5), ('C', 2)],\n    'B': [('A', 5)],\n    'C': [('A', 2)],\n    'D': [('E', 4)],\n    'E': [('D', 4)]\n}`,
+        dir: 'undirected',
+        weight: 'weighted',
+        conn: 'disconnected'
+      },
+      {
+        desc: 'Граф задан в программе на Python словарём смежности:',
+        code: `graph = {\n    'A': ['B', 'C'],\n    'B': ['C'],\n    'C': ['D'],\n    'D': ['A']\n}`,
+        dir: 'directed',
+        weight: 'unweighted',
+        conn: 'connected'
+      },
+      {
+        desc: 'Граф задан в программе на Python списком дуг:',
+        code: `edges = [\n    ('K', 'L', 7),\n    ('L', 'M', 3),\n    ('M', 'N', 4),\n    ('N', 'K', 2)\n]`,
+        dir: 'directed',
+        weight: 'weighted',
+        conn: 'connected'
+      },
+      {
+        desc: 'Граф задан в программе на Python словарём смежности:',
+        code: `graph = {\n    1: [2, 3],\n    2: [1, 3],\n    3: [1, 2],\n    4: [5],\n    5: [4]\n}`,
+        dir: 'undirected',
+        weight: 'unweighted',
+        conn: 'disconnected'
+      }
+    ];
+    const v = variants[randInt(0, variants.length - 1)];
+
+    return {
+      id: 2,
+      title: 'Задание 2. Виды графов и их представление в Python',
+      points: 3,
+      html: `
+        <p>${v.desc}</p>
+        <pre class="code-box">${v.code}</pre>
+        <p>Определите характеристики данного графа (по 1 баллу за каждый признак):</p>
+        <div class="sub-grid">
+          <div class="sub-box">
+            <label for="t2-dir">1. Направленность рёбер:</label>
+            <select id="t2-dir">
+              <option value="">-- выберите --</option>
+              <option value="undirected">Неориентированный</option>
+              <option value="directed">Ориентированный</option>
+            </select>
+          </div>
+          <div class="sub-box">
+            <label for="t2-weight">2. Наличие весов:</label>
+            <select id="t2-weight">
+              <option value="">-- выберите --</option>
+              <option value="weighted">Взвешенный</option>
+              <option value="unweighted">Невзвешенный</option>
+            </select>
+          </div>
+          <div class="sub-box">
+            <label for="t2-conn">3. Связность:</label>
+            <select id="t2-conn">
+              <option value="">-- выберите --</option>
+              <option value="connected">Связный</option>
+              <option value="disconnected">Несвязный</option>
+            </select>
+          </div>
+        </div>`,
+      evaluate: () => {
+        const s1 = document.getElementById('t2-dir');
+        const s2 = document.getElementById('t2-weight');
+        const s3 = document.getElementById('t2-conn');
+        const pts = (s1.value === v.dir ? 1 : 0) + (s2.value === v.weight ? 1 : 0) + (s3.value === v.conn ? 1 : 0);
+        const labels = [s1, s2, s3].map(s => s.selectedIndex > 0 ? s.options[s.selectedIndex].text : '—');
+        return {
+          pts,
+          ansText: labels.join(', ')
+        };
+      }
+    };
+  }
+
+  // Задание 3 (2 балла): Условие Фано и кодирование слова
+  function buildTask3() {
+    const templates = [
+      { codes: ['00', '010', '10', '110', '111'], words: ['БАГЕД', 'ГАБЕД', 'ДАГЕБ'] },
+      { codes: ['01', '000', '11', '100', '101'], words: ['БАГЕД', 'ВЕГАД', 'ДАБЕГ'] },
+      { codes: ['00', '011', '11', '100', '101'], words: ['БАГЕД', 'ГАДЕБ', 'ВАГЕД'] },
+      { codes: ['10', '110', '00', '010', '011'], words: ['БАГЕД', 'ДАГЕБ', 'ВЕБАД'] }
+    ];
+    const tpl = templates[randInt(0, templates.length - 1)];
+    const letters5 = ['А', 'Б', 'В', 'Г', 'Д'];
+    const perm = shuffle([0, 1, 2, 3, 4]);
+    const assigned = {};
+    letters5.forEach((lt, idx) => {
+      assigned[lt] = tpl.codes[perm[idx]];
+    });
+
+    function isValidFano(cand) {
+      for (const c of Object.values(assigned)) {
+        if (cand.startsWith(c) || c.startsWith(cand)) return false;
+      }
+      return true;
+    }
+
+    let codeE = '';
+    for (let len = 1; len <= 4; len++) {
+      const cands = [];
+      for (let m = 0; m < (1 << len); m++) {
+        const s = m.toString(2).padStart(len, '0');
+        if (isValidFano(s)) cands.push(s);
+      }
+      if (cands.length > 0) {
+        cands.sort();
+        codeE = cands[0];
+        break;
+      }
+    }
+    assigned['Е'] = codeE;
+
+    const targetWord = tpl.words[randInt(0, tpl.words.length - 1)];
+    const encodedWord = targetWord.split('').map(ch => assigned[ch]).join('');
+    const listHtml = letters5.map(lt => `<b>${lt}</b> — <code>${assigned[lt]}</code>`).join(', ');
+
+    return {
+      id: 3,
+      title: 'Задание 3. Префиксное кодирование (условие Фано)',
+      points: 2,
+      html: `
+        <p>Для кодирования шести букв <b>А, Б, В, Г, Д, Е</b> используется неравномерный двоичный код, удовлетворяющий <b>прямому условию Фано</b> (ни одно кодовое слово не является началом другого). Известны коды пяти букв: ${listHtml}.</p>
+        <div class="sub-grid">
+          <div class="sub-box">
+            <label for="t3-a">а) Кодовое слово минимальной длины для буквы <b>Е</b> (если их несколько — с наименьшим числовым значением): (1 балл)</label>
+            <input type="text" id="t3-a" placeholder="Например: 011" autocomplete="off">
+          </div>
+          <div class="sub-box">
+            <label for="t3-b">б) Закодируйте слово <b>${targetWord}</b> с помощью полученного кода: (1 балл)</label>
+            <input type="text" id="t3-b" placeholder="Запишите двоичную строку без пробелов" autocomplete="off">
+          </div>
+        </div>`,
+      evaluate: () => {
+        const aRaw = document.getElementById('t3-a').value.replace(/\s+/g, '');
+        const bRaw = document.getElementById('t3-b').value.replace(/\s+/g, '');
+        const p1 = aRaw === codeE ? 1 : 0;
+        const p2 = bRaw === encodedWord ? 1 : 0;
+        return {
+          pts: p1 + p2,
+          ansText: `а) ${aRaw || '—'}; б) ${bRaw || '—'}`
+        };
+      }
+    };
+  }
+
+  // Задание 4 (3 балла): Подсчёт путей в ориентированном ациклическом графе (всего, через X, минуя Y)
+  function buildTask4() {
+    const swap12 = Math.random() < 0.5;
+    const swap45 = Math.random() < 0.5;
+    const L = [
+      'А',
+      swap12 ? 'В' : 'Б',
+      swap12 ? 'Б' : 'В',
+      'Г',
+      swap45 ? 'Е' : 'Д',
+      swap45 ? 'Д' : 'Е',
+      'Ж'
+    ];
+    const coords = [
+      [65, 130],   // 0: А
+      [205, 50],   // 1: верх-лево
+      [205, 210],  // 2: низ-лево
+      [325, 130],  // 3: центр (Г)
+      [445, 50],   // 4: верх-право
+      [445, 210],  // 5: низ-право
+      [575, 130]   // 6: Ж
+    ];
+
+    const skeleton = [[0, 1], [0, 2], [0, 3], [1, 4], [2, 5], [3, 4], [3, 5], [4, 5], [4, 6], [5, 6]];
+    const opt = [[1, 3], [2, 3]];
+    const mask = randInt(1, 3);
+    const edges = skeleton.slice();
+    if (mask & 1) edges.push(opt[0]);
+    if (mask & 2) edges.push(opt[1]);
+
+    const topo = [0, 1, 2, 3, 4, 5, 6];
+    function countPaths(forbidIdx) {
+      const w = [0, 0, 0, 0, 0, 0, 0];
+      if (forbidIdx !== 0) w[0] = 1;
+      topo.forEach(u => {
+        if (u === forbidIdx) return;
+        edges.forEach(([a, b]) => {
+          if (a === u && b !== forbidIdx) w[b] += w[u];
+        });
+      });
+      return w;
+    }
+
+    const totalWays = countPaths(-1)[6];
+
+    // Пути через центральную вершину 3 (Г)
+    const waysTo3 = countPaths(-1)[3];
+    const wFrom3 = [0, 0, 0, 1, 0, 0, 0];
+    [3, 4, 5, 6].forEach(u => {
+      edges.forEach(([a, b]) => {
+        if (a === u) wFrom3[b] += wFrom3[u];
+      });
+    });
+    const thruWays = waysTo3 * wFrom3[6];
+
+    // Пути, НЕ проходящие через вершину 4 (Д или Е)
+    const avoidWays = countPaths(4)[6];
+
+    let svgEdges = '';
+    edges.forEach(([u, v]) => {
+      const [x1, y1] = coords[u];
+      const [x2, y2] = coords[v];
+      const dx = x2 - x1, dy = y2 - y1;
+      const dist = Math.hypot(dx, dy);
+      const r = 19;
+      const sx = x1 + (dx / dist) * r;
+      const sy = y1 + (dy / dist) * r;
+      const ex = x2 - (dx / dist) * (r + 5);
+      const ey = y2 - (dy / dist) * (r + 5);
+      svgEdges += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#475569" stroke-width="2.1" marker-end="url(#arr4)"/>`;
+    });
+
+    let svgNodes = '';
+    coords.forEach(([cx, cy], i) => {
+      const fill = i === 0 ? '#dbeafe' : (i === 6 ? '#d1fae5' : '#ffffff');
+      const stroke = i === 0 ? '#1d4ed8' : (i === 6 ? '#059669' : '#1e293b');
+      svgNodes += `<circle cx="${cx}" cy="${cy}" r="19" fill="${fill}" stroke="${stroke}" stroke-width="2.3"/>
+        <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-weight="700" font-size="14" fill="#0f172a">${L[i]}</text>`;
+    });
+
+    const svg = `<svg viewBox="0 0 640 255">
+      <defs><marker id="arr4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#475569"/></marker></defs>
+      ${svgEdges}${svgNodes}
+    </svg>`;
+
+    return {
+      id: 4,
+      title: 'Задание 4. Подсчёт путей в ориентированном графе',
+      points: 3,
+      html: `
+        <p>На схеме изображены односторонние дороги между пунктами (движение возможно только по стрелкам). Определите количество различных путей из пункта <b>${L[0]}</b> в пункт <b>${L[6]}</b> для каждого условия:</p>
+        <div class="svg-wrap">${svg}</div>
+        <div class="sub-grid">
+          <div class="sub-box">
+            <label for="t4-a">а) Всего путей из <b>${L[0]}</b> в <b>${L[6]}</b>: (1 балл)</label>
+            <input type="text" id="t4-a" placeholder="Число" autocomplete="off">
+          </div>
+          <div class="sub-box">
+            <label for="t4-b">б) Путей из <b>${L[0]}</b> в <b>${L[6]}</b>, проходящих через <b>${L[3]}</b>: (1 балл)</label>
+            <input type="text" id="t4-b" placeholder="Число" autocomplete="off">
+          </div>
+          <div class="sub-box">
+            <label for="t4-c">в) Путей из <b>${L[0]}</b> в <b>${L[6]}</b>, <b>не проходящих</b> через <b>${L[4]}</b>: (1 балл)</label>
+            <input type="text" id="t4-c" placeholder="Число" autocomplete="off">
+          </div>
+        </div>`,
+      evaluate: () => {
+        const a = document.getElementById('t4-a').value.trim();
+        const b = document.getElementById('t4-b').value.trim();
+        const c = document.getElementById('t4-c').value.trim();
+        const p1 = cleanInt(a) === String(totalWays) ? 1 : 0;
+        const p2 = cleanInt(b) === String(thruWays) ? 1 : 0;
+        const p3 = cleanInt(c) === String(avoidWays) ? 1 : 0;
+        return {
+          pts: p1 + p2 + p3,
+          ansText: `а) ${a || '—'}; б) ${b || '—'}; в) ${c || '—'}`
+        };
+      }
+    };
+  }
+
+  // Общая генерация выпуклого 7-вершинного графа для Заданий 5 и 6
+  function generateGraph7(poolIndex, labelSet) {
+    const topologies = [
+      [[0,1], [0,5], [0,6], [1,2], [1,4], [2,3], [3,4], [4,5], [5,6]],
+      [[0,1], [0,6], [1,2], [1,5], [2,3], [2,4], [3,4], [4,5], [5,6]],
+      [[0,1], [0,2], [0,6], [1,3], [2,3], [2,4], [3,4], [4,5], [5,6]],
+      [[0,1], [0,5], [1,2], [1,6], [2,3], [3,4], [3,5], [4,5], [5,6]]
+    ];
+    const edges = topologies[poolIndex % topologies.length];
+    const labels = shuffle(labelSet);
+    const coords = [
+      [145, 42],  // 0
+      [325, 35],  // 1
+      [490, 85],  // 2
+      [490, 185], // 3
+      [325, 235], // 4
+      [145, 228], // 5
+      [60, 135]   // 6
+    ];
+
+    const adj = {};
+    labels.forEach(l => adj[l] = []);
+    edges.forEach(([u, v]) => {
+      adj[labels[u]].push(labels[v]);
+      adj[labels[v]].push(labels[u]);
+    });
+    Object.keys(adj).forEach(k => adj[k].sort());
+
+    const cands = labels.filter(l => adj[l].length >= 2);
+    const start = cands[randInt(0, cands.length - 1)];
+
+    let svgEdges = '';
+    edges.forEach(([u, v]) => {
+      svgEdges += `<line x1="${coords[u][0]}" y1="${coords[u][1]}" x2="${coords[v][0]}" y2="${coords[v][1]}" stroke="#64748b" stroke-width="2.2"/>`;
+    });
+    let svgNodes = '';
+    coords.forEach(([cx, cy], i) => {
+      const isStart = labels[i] === start;
+      svgNodes += `<circle cx="${cx}" cy="${cy}" r="19" fill="${isStart ? '#dbeafe' : '#ffffff'}" stroke="${isStart ? '#1d4ed8' : '#1e293b'}" stroke-width="2.3"/>
+        <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-weight="700" font-size="14" fill="#0f172a">${labels[i]}</text>`;
+    });
+
+    const svg = `<svg viewBox="0 0 560 270">${svgEdges}${svgNodes}</svg>`;
+    return { adj, start, svg };
+  }
+
+  // Задание 5 (3 балла): Пошаговый обход BFS + состояние очереди
+  function buildTask5() {
+    const g = generateGraph7(randInt(0, 3), ['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+    const visited = new Set([g.start]);
+    const queue = [g.start];
+    const order = [];
+    const snapshots = {};
+
+    while (queue.length > 0) {
+      const v = queue.shift();
+      order.push(v);
+      for (const u of g.adj[v]) {
+        if (!visited.has(u)) {
+          visited.add(u);
+          queue.push(u);
+        }
+      }
+      snapshots[v] = queue.slice();
+    }
+
+    // Выбираем 2-ю или 3-ю извлечённую вершину, после которой очередь не пуста
+    let probeVertex = order[1];
+    for (const idx of [2, 1, 3]) {
+      if (snapshots[order[idx]] && snapshots[order[idx]].length >= 2) {
+        probeVertex = order[idx];
+        break;
+      }
+    }
+    const queueAfterProbe = snapshots[probeVertex].join(' ');
+    const ansOrder = order.join(' ');
+
+    return {
+      id: 5,
+      title: 'Задание 5. Поиск в ширину (BFS) и состояние очереди',
+      points: 3,
+      html: `
+        <p>Дан неориентированный граф из 7 вершин. При просмотре соседей вершины алгоритм перебирает их <b>в алфавитном порядке</b>. Запущен <b>поиск в ширину (BFS)</b> из вершины <b>${g.start}</b>.</p>
+        <div class="svg-wrap">${g.svg}</div>
+        <div class="sub-grid">
+          <div class="sub-box">
+            <label for="t5-a">а) Полный порядок извлечения вершин из очереди: (2 балла)</label>
+            <input type="text" id="t5-a" placeholder="Например: A B C D E F G" autocomplete="off">
+            <div class="hint-format">Укажите все 7 букв через пробел</div>
+          </div>
+          <div class="sub-box">
+            <label for="t5-b">б) Содержимое очереди (от головы к хвосту) сразу после извлечения и обработки вершины <b>${probeVertex}</b>: (1 балл)</label>
+            <input type="text" id="t5-b" placeholder="Например: D E F" autocomplete="off">
+            <div class="hint-format">Перечислите буквы в очереди через пробел</div>
+          </div>
+        </div>`,
+      evaluate: () => {
+        const rawA = document.getElementById('t5-a').value;
+        const rawB = document.getElementById('t5-b').value;
+        const normA = normalizeLatin(rawA).replace(/[^A-G]/g, '').split('').join(' ');
+        const normB = normalizeLatin(rawB).replace(/[^A-G]/g, '').split('').join(' ');
+        const p1 = normA === ansOrder ? 2 : 0;
+        const p2 = normB === queueAfterProbe ? 1 : 0;
+        return {
+          pts: p1 + p2,
+          ansText: `а) ${rawA.trim() || '—'}; б) [${rawB.trim() || '—'}]`
+        };
+      }
+    };
+  }
+
+  // Задание 6 (3 балла): Рекурсивный DFS и максимальная глубина стека
+  function buildTask6() {
+    const g = generateGraph7(randInt(0, 3) + 1, ['1', '2', '3', '4', '5', '6', '7']);
+    const visited = new Set();
+    const order = [];
+    let maxDepth = 0;
+
+    function dfs(v, depth) {
+      visited.add(v);
+      order.push(v);
+      if (depth > maxDepth) maxDepth = depth;
+      for (const u of g.adj[v]) {
+        if (!visited.has(u)) dfs(u, depth + 1);
+      }
+    }
+    dfs(g.start, 1);
+
+    const ansOrder = order.join(' ');
+    const dictLines = Object.keys(g.adj).sort().map(k => `    ${k}: [${g.adj[k].join(', ')}]`).join(',\n');
+
+    return {
+      id: 6,
+      title: 'Задание 6. Рекурсивный обход в глубину (DFS)',
+      points: 3,
+      html: `
+        <p>Граф задан словарём смежности (соседи упорядочены по возрастанию). Выполняется стандартный рекурсивный обход <code>dfs(graph, ${g.start}, set())</code>, где вывод вершины <code>print(v)</code> стоит при первом входе в функцию (до цикла <code>for</code>).</p>
+        <div class="svg-wrap">${g.svg}</div>
+        <pre class="code-box">graph = {\n${dictLines}\n}</pre>
+        <div class="sub-grid">
+          <div class="sub-box">
+            <label for="t6-a">а) Последовательность посещения вершин: (2 балла)</label>
+            <input type="text" id="t6-a" placeholder="Например: 1 2 3 4 5 6 7" autocomplete="off">
+            <div class="hint-format">Укажите все 7 цифр через пробел</div>
+          </div>
+          <div class="sub-box">
+            <label for="t6-b">б) Максимальная глубина стека рекурсивных вызовов <code>dfs</code> при этом запуске: (1 балл)</label>
+            <input type="text" id="t6-b" placeholder="Целое число" autocomplete="off">
+            <div class="hint-format">Считая первый вызов dfs(graph, ${g.start}, ...) глубиной 1</div>
+          </div>
+        </div>`,
+      evaluate: () => {
+        const rawA = document.getElementById('t6-a').value;
+        const rawB = document.getElementById('t6-b').value;
+        const normA = rawA.replace(/[^1-7]/g, '').split('').join(' ');
+        const p1 = normA === ansOrder ? 2 : 0;
+        const p2 = cleanInt(rawB) === String(maxDepth) ? 1 : 0;
+        return {
+          pts: p1 + p2,
+          ansText: `а) ${rawA.trim() || '—'}; б) глубина ${rawB.trim() || '—'}`
+        };
+      }
+    };
+  }
+
+  // Задание 7 (4 балла): Поиск кратчайшего пути во взвешенной сети (с отказом канала)
+  function buildTask7() {
+    const nodeNames = ['S', 'R1', 'R2', 'R3', 'R4', 'T'];
+    const wCoords = [
+      [65, 130],   // 0: S
+      [215, 48],   // 1: R1
+      [215, 212],  // 2: R2
+      [385, 48],   // 3: R3
+      [385, 212],  // 4: R4
+      [535, 130]   // 5: T
+    ];
+    const edgePairs = [
+      [0, 1], [0, 2],
+      [1, 2], [1, 3],
+      [2, 3], [2, 4],
+      [3, 4], [3, 5],
+      [4, 5]
+    ];
+
+    function solveShortest(ew, start = 0, end = 5) {
+      const adj = [[], [], [], [], [], []];
+      ew.forEach(([u, v, w]) => {
+        adj[u].push([v, w]);
+        adj[v].push([u, w]);
+      });
+      const res = [];
+      function dfs(u, vis, path, cost) {
+        if (u === end) {
+          res.push({ cost, path: path.slice() });
+          return;
+        }
+        for (const [v, w] of adj[u]) {
+          if (!vis.has(v)) {
+            vis.add(v);
+            path.push(v);
+            dfs(v, vis, path, cost + w);
+            path.pop();
+            vis.delete(v);
+          }
+        }
+      }
+      dfs(start, new Set([start]), [start], 0);
+      res.sort((a, b) => a.cost - b.cost);
+      return res;
+    }
+
+    let ew = [], best = null, broken = null, alt = null;
+    for (let attempt = 0; attempt < 500; attempt++) {
+      const cand = edgePairs.map(([u, v]) => [u, v, randInt(2, 11)]);
+      const paths = solveShortest(cand);
+      if (paths.length < 2 || paths[0].cost === paths[1].cost) continue;
+      if (paths[0].path.length < 4) continue;
+      const mid = Math.floor(paths[0].path.length / 2);
+      const bu = paths[0].path[mid - 1];
+      const bv = paths[0].path[mid];
+      const candBroken = cand.filter(([u, v]) => !((u === bu && v === bv) || (u === bv && v === bu)));
+      const paths2 = solveShortest(candBroken);
+      if (paths2.length < 2 || paths2[0].cost === paths2[1].cost) continue;
+      if (paths2[0].cost <= paths[0].cost) continue;
+      ew = cand;
+      best = paths[0];
+      broken = [bu, bv];
+      alt = paths2[0];
+      break;
+    }
+
+    // Fallback на гарантированный эталонный граф из спецификации
+    if (!best) {
+      ew = [[0,1,4],[0,2,7],[1,2,2],[1,3,9],[2,3,5],[2,4,9],[3,4,2],[3,5,6],[4,5,3]];
+      best = { cost: 16, path: [0, 1, 2, 3, 4, 5] };
+      broken = [3, 4];
+      alt = { cost: 17, path: [0, 1, 2, 3, 5] };
+    }
+
+    let svgEdges = '';
+    ew.forEach(([u, v, w]) => {
+      const [x1, y1] = wCoords[u];
+      const [x2, y2] = wCoords[v];
+      svgEdges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#64748b" stroke-width="2.3"/>`;
+      let mx = (x1 + x2) / 2;
+      let my = (y1 + y2) / 2;
+      if (u === 2 && v === 3) { mx -= 14; my -= 10; }
+      svgEdges += `
+        <rect x="${mx - 13}" y="${my - 11}" width="26" height="20" rx="5" fill="#fff" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="${mx}" y="${my + 4}" text-anchor="middle" font-weight="700" font-size="13" fill="#0f172a">${w}</text>`;
+    });
+
+    let svgNodes = '';
+    wCoords.forEach(([cx, cy], i) => {
+      const fill = i === 0 ? '#dbeafe' : (i === 5 ? '#d1fae5' : '#ffffff');
+      const stroke = i === 0 ? '#1d4ed8' : (i === 5 ? '#059669' : '#1e293b');
+      svgNodes += `<circle cx="${cx}" cy="${cy}" r="20" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+        <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-weight="700" font-size="13" fill="#0f172a">${nodeNames[i]}</text>`;
+    });
+
+    const svg = `<svg viewBox="0 0 600 260">${svgEdges}${svgNodes}</svg>`;
+
+    const bestRouteStr = best.path.map(i => nodeNames[i]).join('-');
+    const altRouteStr = alt.path.map(i => nodeNames[i]).join('-');
+    const brokenLabel = `${nodeNames[broken[0]]}–${nodeNames[broken[1]]}`;
+
+    function normRoute(s) {
+      const fixed = normalizeLatin(s);
+      const tokens = fixed.match(/R[1-4]|[ST]/g);
+      return tokens ? tokens.join('-') : '';
+    }
+
+    return {
+      id: 7,
+      title: 'Задание 7. Поиск кратчайшего пути во взвешенной сети',
+      points: 4,
+      html: `
+        <p>Между маршрутизаторами сети проложены двусторонние каналы связи с задержкой передачи (в мс, числа на рёбрах):</p>
+        <div class="svg-wrap">${svg}</div>
+        <div class="sub-grid">
+          <div class="sub-box">
+            <label for="t7-a-route">а) Оптимальный маршрут от <b>S</b> до <b>T</b>: (1 балл)</label>
+            <input type="text" id="t7-a-route" placeholder="Например: S-R1-R3-T" autocomplete="off">
+            <label for="t7-a-cost" style="margin-top:8px;">Минимальная задержка (мс): (1 балл)</label>
+            <input type="text" id="t7-a-cost" placeholder="Целое число" autocomplete="off">
+          </div>
+          <div class="sub-box">
+            <label for="t7-b-route">б) Канал <b>${brokenLabel}</b> вышел из строя. Новый оптимальный маршрут от <b>S</b> до <b>T</b>: (1 балл)</label>
+            <input type="text" id="t7-b-route" placeholder="Например: S-R2-R4-T" autocomplete="off">
+            <label for="t7-b-cost" style="margin-top:8px;">Новая минимальная задержка (мс): (1 балл)</label>
+            <input type="text" id="t7-b-cost" placeholder="Целое число" autocomplete="off">
+          </div>
+        </div>`,
+      evaluate: () => {
+        const rA = document.getElementById('t7-a-route').value;
+        const cA = document.getElementById('t7-a-cost').value;
+        const rB = document.getElementById('t7-b-route').value;
+        const cB = document.getElementById('t7-b-cost').value;
+        const p1 = normRoute(rA) === bestRouteStr ? 1 : 0;
+        const p2 = cleanInt(cA) === String(best.cost) ? 1 : 0;
+        const p3 = normRoute(rB) === altRouteStr ? 1 : 0;
+        const p4 = cleanInt(cB) === String(alt.cost) ? 1 : 0;
+        return {
+          pts: p1 + p2 + p3 + p4,
+          ansText: `а) ${rA.trim() || '—'} (${cA.trim() || '—'}); б) ${rB.trim() || '—'} (${cB.trim() || '—'})`
+        };
+      }
+    };
+  }
+
+  // Задание 8 (3 балла): Поиск и исправление 3 ошибок в реализации BFS на Python (на стандартном списке)
+  function buildTask8() {
+    const scenarios = [
+      {
+        desc: 'Функция <code>shortest_dist(graph, start, target)</code> должна возвращать длину кратчайшего пути (в рёбрах) между <code>start</code> и <code>target</code> в невзвешенном графе, но содержит <b>3 ошибки</b>. Выберите правильные исправления для выделенных строк:',
+        codeHtml: `def shortest_dist(graph, start, target):
+    <select class="code-select" id="t8-s1">
+      <option value="bug">visited = set()</option>
+      <option value="ok">visited = {start}</option>
+      <option value="w1">visited = [target]</option>
+    </select>
+    queue = [(start, 0)]
+    while queue:
+        node, dist = <select class="code-select" id="t8-s2">
+          <option value="bug">queue.pop()</option>
+          <option value="ok">queue.pop(0)</option>
+          <option value="w1">queue[0]</option>
+        </select>
+        if node == target:
+            return dist
+        for neighbor in graph[node]:
+            if <select class="code-select" id="t8-s3">
+              <option value="bug">neighbor in visited</option>
+              <option value="ok">neighbor not in visited</option>
+              <option value="w1">neighbor == target</option>
+            </select>:
+                visited.add(neighbor)
+                queue.append((neighbor, dist + 1))
+    return -1`
+      },
+      {
+        desc: 'Функция <code>bfs_reach(graph, start)</code> должна возвращать множество всех вершин, достижимых из <code>start</code> при обходе в ширину, но содержит <b>3 ошибки</b>. Выберите правильные исправления для выделенных строк:',
+        codeHtml: `def bfs_reach(graph, start):
+    visited = {start}
+    queue = [start]
+    while queue:
+        v = <select class="code-select" id="t8-s1">
+          <option value="bug">queue.pop()</option>
+          <option value="ok">queue.pop(0)</option>
+          <option value="w1">queue.clear()</option>
+        </select>
+        for u in graph[v]:
+            if u not in visited:
+                <select class="code-select" id="t8-s2">
+                  <option value="bug">visited.remove(u)</option>
+                  <option value="ok">visited.add(u)</option>
+                  <option value="w1">visited.clear()</option>
+                </select>
+                <select class="code-select" id="t8-s3">
+                  <option value="bug">queue.insert(0, u)</option>
+                  <option value="ok">queue.append(u)</option>
+                  <option value="w1">queue.pop(0)</option>
+                </select>
+    return visited`
+      }
+    ];
+    const sc = scenarios[randInt(0, scenarios.length - 1)];
+
+    return {
+      id: 8,
+      title: 'Задание 8. Отладка алгоритма BFS на языке Python',
+      points: 3,
+      html: `
+        <p>${sc.desc}</p>
+        <pre class="code-box">${sc.codeHtml}</pre>
+        <div class="hint-format">По 1 баллу за каждую верно исправленную строку</div>`,
+      evaluate: () => {
+        const s1 = document.getElementById('t8-s1');
+        const s2 = document.getElementById('t8-s2');
+        const s3 = document.getElementById('t8-s3');
+        const pts = [s1, s2, s3].filter(s => s.value === 'ok').length;
+        const ans = [s1, s2, s3].map(s => s.options[s.selectedIndex].text).join(' | ');
+        return { pts, ansText: ans };
+      }
+    };
+  }
+
+  // Задание 9 (2 балла): Выбор алгоритма и обоснование для прикладной задачи
+  function buildTask9() {
+    const cases = [
+      {
+        prompt: 'В компьютерной игре нужно найти <b>кратчайший путь</b> (по числу клеток) в лабиринте размером 1000 × 1000 с длинными узкими коридорами.',
+        bestAlgo: 'bfs',
+        reasons: [
+          { id: 'r1', text: 'BFS гарантирует нахождение кратчайшего пути в невзвешенном графе (послойный обход)', ok: true },
+          { id: 'r2', text: 'На длинных коридорах глубиной >1000 шагов рекурсивный DFS вызовет переполнение стека (RecursionError)', ok: true },
+          { id: 'r3', text: 'Рекурсивный DFS всегда работает за экспоненциальное время O(2^V)', ok: false },
+          { id: 'r4', text: 'BFS не требует хранения посещённых вершин (visited)', ok: false }
+        ]
+      },
+      {
+        prompt: 'В маршрутизаторе навигатора требуется найти путь с <b>минимальным числом пересадок</b> между станциями метро в крупном мегаполисе.',
+        bestAlgo: 'bfs',
+        reasons: [
+          { id: 'r1', text: 'Поиск в ширину находит путь с минимальным количеством рёбер (пересадок) первым', ok: true },
+          { id: 'r2', text: 'Рекурсивный DFS может сначала уйти в длинную ветку и не гарантирует минимум пересадок', ok: true },
+          { id: 'r3', text: 'DFS не применим к графам, содержащим циклы', ok: false },
+          { id: 'r4', text: 'BFS всегда использует меньше памяти, чем DFS на любом графе', ok: false }
+        ]
+      }
+    ];
+    const cs = cases[randInt(0, cases.length - 1)];
+    const shuffledReasons = shuffle(cs.reasons);
+
+    const reasonsHtml = shuffledReasons.map(r => `
+      <label class="chk-item">
+        <input type="checkbox" name="t9-reasons" value="${r.ok ? 'ok' : 'bad'}">
+        <span>${r.text}</span>
+      </label>`).join('');
+
+    return {
+      id: 9,
+      title: 'Задание 9. Анализ и выбор оптимального алгоритма обхода',
+      points: 2,
+      html: `
+        <p>${cs.prompt}</p>
+        <div class="sub-box" style="margin-bottom:12px;">
+          <label for="t9-algo">а) Какой алгоритм необходимо выбрать? (1 балл)</label>
+          <select id="t9-algo">
+            <option value="">-- выберите алгоритм --</option>
+            <option value="bfs">Поиск в ширину (BFS)</option>
+            <option value="dfs">Рекурсивный поиск в глубину (DFS)</option>
+          </select>
+        </div>
+        <div class="sub-box">
+          <label>б) Отметьте <b>ровно две</b> верные причины, обосновывающие этот выбор: (1 балл)</label>
+          <div class="chk-list">${reasonsHtml}</div>
+        </div>`,
+      evaluate: () => {
+        const algoEl = document.getElementById('t9-algo');
+        const p1 = algoEl.value === cs.bestAlgo ? 1 : 0;
+        const checked = Array.from(document.querySelectorAll('input[name="t9-reasons"]:checked'));
+        const okChecked = checked.filter(c => c.value === 'ok').length;
+        const p2 = (checked.length === 2 && okChecked === 2) ? 1 : 0;
+        const algoTxt = algoEl.selectedIndex > 0 ? algoEl.options[algoEl.selectedIndex].text : '—';
+        return {
+          pts: p1 + p2,
+          ansText: `а) ${algoTxt}; б) выбрано пунктов: ${checked.length} (верных: ${okChecked})`
+        };
+      }
+    };
+  }
+
+  function startExam() {
+    studentName = document.getElementById('inp-name').value.trim();
+    studentClass = document.getElementById('inp-class').value.trim();
+
+    if (!studentName || !studentClass) {
+      alert('Укажите фамилию, имя и класс перед началом СОЧ.');
+      return;
+    }
+
+    variantCode = 'SOCH-' + randInt(1000, 9999);
+    tasksData = [
+      buildTask1(),
+      buildTask2(),
+      buildTask3(),
+      buildTask4(),
+      buildTask5(),
+      buildTask6(),
+      buildTask7(),
+      buildTask8(),
+      buildTask9()
+    ];
+
+    const container = document.getElementById('tasks-container');
+    container.innerHTML = tasksData.map(t => `
+      <div class="task-card">
+        <div class="task-head">
+          <span class="task-title">${t.title}</span>
+          <span class="pts-badge">${t.points} ${t.points === 1 ? 'балл' : (t.points < 5 ? 'балла' : 'баллов')}</span>
+        </div>
+        ${t.html}
+      </div>`).join('');
+
+    document.getElementById('hdr-student').textContent = `${studentName} (${studentClass})`;
+    document.getElementById('hdr-variant').textContent = variantCode;
+
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('exam-screen').style.display = 'block';
+
+    examActive = true;
+    const el = document.documentElement;
+    if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const s = String(timeLeft % 60).padStart(2, '0');
+      const timerEl = document.getElementById('hdr-timer');
+      timerEl.textContent = `${m}:${s}`;
+      if (timeLeft <= 300) timerEl.classList.add('timer-low');
+      if (timeLeft <= 0) {
+        finishExam('Время выполнения СОЧ (40 мин) истекло');
+      }
+    }, 1000);
+  }
+
+  function confirmSubmit() {
+    if (confirm('Вы уверены, что хотите завершить СОЧ и отправить ответы учителю?')) {
+      finishExam('Штатная сдача учеником');
+    }
+  }
+
+  function finishExam(finishReason) {
+    if (!examActive) return;
+    examActive = false;
+    clearInterval(timerInterval);
+    document.getElementById('violation-modal').style.display = 'none';
+
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+
+    let totalScore = 0;
+    const tbody = document.querySelector('#res-table tbody');
+    tbody.innerHTML = '';
+    const detailTokens = [];
+
+    tasksData.forEach(t => {
+      const res = t.evaluate();
+      totalScore += res.pts;
+      detailTokens.push(`З${t.id}:${res.pts}/${t.points}(${res.ansText})`);
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${t.title}</td>
+        <td><code>${escapeHtml(res.ansText)}</code></td>
+        <td><b>${res.pts} / ${t.points}</b></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const percent = Math.round((totalScore / MAX_SCORE) * 100);
+    const statusSummary = `СОЧ 2 четв. | ${variantCode} | Нарушений: ${violations}/${MAX_VIOLATIONS}`;
+    const fullDetails = `${finishReason} | ${detailTokens.join('; ')}`;
+
+    document.getElementById('exam-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+
+    document.getElementById('res-meta').textContent =
+      `Ученик: ${studentName} (${studentClass}) • Вариант: ${variantCode} • Нарушений режима: ${violations}`;
+    document.getElementById('res-score').textContent =
+      `Результат СОЧ: ${totalScore} из ${MAX_SCORE} баллов (${percent}%)`;
+
+    receiptText =
+      `СОЧ за 2 четверть: Алгоритмы на графах (11 класс ЕМН)\n` +
+      `Ученик: ${studentName}\n` +
+      `Класс: ${studentClass}\n` +
+      `Вариант: ${variantCode}\n` +
+      `Дата: ${new Date().toLocaleString('ru-RU')}\n` +
+      `Статус сдачи: ${finishReason}\n` +
+      `Нарушений режима: ${violations}\n` +
+      `Итоговый балл: ${totalScore} из ${MAX_SCORE} (${percent}%)\n` +
+      `Детализация: ${detailTokens.join('; ')}\n`;
+
+    const statusEl = document.getElementById('res-status');
+    statusEl.style.background = '#eff6ff';
+    statusEl.style.color = '#1e3a8a';
+    statusEl.textContent = '⏳ Отправка результатов СОЧ в журнал на Google Диск учителя...';
+
+    const payload = {
+      studentName: studentName,
+      studentClass: studentClass,
+      practiceStatus: statusSummary,
+      score: totalScore,
+      maxScore: MAX_SCORE,
+      details: fullDetails
+    };
+
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    })
+    .then(() => {
+      statusEl.style.background = '#ecfdf5';
+      statusEl.style.color = '#065f46';
+      statusEl.textContent = '✅ Результаты СОЧ успешно записаны в таблицу учителя на Google Диске.';
+    })
+    .catch(() => {
+      statusEl.style.background = '#fef2f2';
+      statusEl.style.color = '#991b1b';
+      statusEl.textContent = '❌ Ошибка сети. Нажмите «Скачать квитанцию (.txt)» и сдайте файл учителю.';
+    });
+  }
+
+  function downloadReceipt() {
+    const blob = new Blob([receiptText], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `СОЧ_11кл_Графы_${studentName}_${variantCode}.txt`;
+    a.click();
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '>');
+  }
+</script>
+</body>
+</html>
